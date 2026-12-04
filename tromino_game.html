@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L 型三格骨牌鋪磚遊戲｜黑格缺口＋旋轉自動避開邊界</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --hole-accent: #d97706;
+      --border: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.5rem;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+      padding: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .selected-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center;
+      padding: 10px 14px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+    }
+
+    select, input[type="number"], button {
+      font: inherit;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    input[type="number"] {
+      width: 72px;
+      cursor: text;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button:hover:not(.primary):not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.active-place {
+      background: #dbeafe;
+      border-color: var(--accent);
+      color: #1e40af;
+      font-weight: 700;
+    }
+
+    button.active-hole {
+      background: #fef3c7;
+      border-color: var(--hole-accent);
+      color: #92400e;
+      font-weight: 700;
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-size: 0.92rem;
+    }
+
+    .status-bar.hole-mode {
+      background: #fffbeb;
+      color: #92400e;
+    }
+
+    .board-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: auto;
+      padding: 8px 0;
+    }
+
+    .board {
+      display: grid;
+      border: 3px solid #334155;
+      background: #fff;
+      user-select: none;
+    }
+
+    .cell {
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(100, 116, 139, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: rgba(15, 23, 42, 0.85);
+      cursor: pointer;
+    }
+
+    .board.size-16 .cell {
+      width: 28px;
+      height: 28px;
+      font-size: 0.62rem;
+    }
+
+    .cell.hole-cell {
+      background-color: #000000 !important;
+      color: #000000 !important;
+    }
+
+    .cell.selected-piece {
+      outline: 3px solid #0f172a;
+      outline-offset: -3px;
+      box-shadow: inset 0 0 0 2px #ffffff;
+    }
+
+    .cell.hole-target:hover {
+      outline: 3px solid var(--hole-accent);
+      outline-offset: -3px;
+    }
+
+    .cell.preview-valid {
+      outline: 2px dashed #16a34a;
+      outline-offset: -2px;
+      filter: brightness(0.94);
+    }
+
+    .cell.preview-invalid {
+      background-color: #fee2e2 !important;
+      outline: 2px solid #dc2626;
+      outline-offset: -2px;
+    }
+
+    .hint {
+      margin-top: 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>L 型三格骨牌鋪磚遊戲（黑格缺口＋旋轉自動避開邊界）</h1>
+    <p class="subtitle">挖空缺口以純黑顯示；選取已放置的 L 型骨牌後，旋轉時會自動微調避開棋盤邊界，並支援方向鍵移動。</p>
+
+    <div class="toolbar">
+      <div class="control-group">
+        <label for="presetSize">棋盤大小：</label>
+        <select id="presetSize">
+          <option value="2">2 × 2（需 1 塊）</option>
+          <option value="4">4 × 4（需 5 塊）</option>
+          <option value="8" selected>8 × 8（需 21 塊）</option>
+          <option value="16">16 × 16（需 85 塊）</option>
+          <option value="custom">自訂邊長…</option>
+        </select>
+        <input id="customSize" type="number" min="2" max="20" value="8" style="display:none;" title="輸入邊長 (2~20)" />
+      </div>
+
+      <div class="control-group">
+        <button id="modePlace" class="active-place" type="button">放置拼圖模式</button>
+        <button id="modeHole" type="button">更改挖空位置</button>
+      </div>
+
+      <div class="control-group">
+        <button id="rotateNewBtn" type="button">新骨牌旋轉（方向 0）</button>
+        <button id="undoBtn" type="button">撤銷一步</button>
+        <button id="resetBtn" type="button">重置棋盤</button>
+      </div>
+
+      <div class="control-group">
+        <button id="solveBtn" class="primary" type="button">分治法自動鋪滿</button>
+      </div>
+    </div>
+
+    <div class="selected-panel">
+      <strong id="selectedInfo">目前選中骨牌：無（點擊已放置的骨牌可移動或旋轉）</strong>
+      <button id="moveUpBtn" type="button" disabled>↑ 上移</button>
+      <button id="moveDownBtn" type="button" disabled>↓ 下移</button>
+      <button id="moveLeftBtn" type="button" disabled>← 左移</button>
+      <button id="moveRightBtn" type="button" disabled>→ 右移</button>
+      <button id="rotateSelectedBtn" type="button" disabled>↻ 旋轉選中骨牌</button>
+      <button id="deleteSelectedBtn" type="button" disabled>刪除選中骨牌</button>
+    </div>
+
+    <div id="statusBar" class="status-bar">
+      <div id="statsText">棋盤：8×8（64 格）｜已挖 1 格｜剩餘可鋪：63 格｜已放拼圖：0 / 21 塊</div>
+      <div id="msgText">目前模式：【放置拼圖模式】—— 點擊空格放置骨牌，或點擊已放骨牌選取調整。</div>
+    </div>
+
+    <div class="board-wrapper">
+      <div id="board" class="board size-8"></div>
+    </div>
+
+    <div class="hint">
+      <strong>操作說明：</strong>
+      ① 挖空缺口以<strong>純黑色</strong>呈現，點擊「更改挖空位置」後點任一格即可變更黑格；② 點擊符合 L 型形狀的空格任一格即可放置骨牌；③ 點擊已放置的骨牌後，按 <strong>R 鍵</strong>或「旋轉選中骨牌」，若靠邊會<strong>自動微調平移避開邊界</strong>，亦可用<strong>方向鍵（↑ ↓ ← →）</strong>或按鈕移動骨牌。
+    </div>
+  </div>
+
+  <script>
+    const L_SHAPES = [
+      [[0, 0], [1, 0], [1, 1]],
+      [[0, 0], [0, 1], [1, 0]],
+      [[0, 0], [0, 1], [1, 1]],
+      [[0, 1], [1, 0], [1, 1]]
+    ];
+
+    // 各旋轉方向點擊空格時的對齊順序：優先將點擊格對齊「轉角格」，若受阻再嘗試另外兩格
+    const CELL_ALIGN_ORDER = [
+      [1, 0, 2], // 方向 0 (└)：轉角 [1, 0]
+      [0, 1, 2], // 方向 1 (┌)：轉角 [0, 0]
+      [1, 0, 2], // 方向 2 (┐)：轉角 [0, 1]
+      [2, 0, 1]  // 方向 3 (┘)：轉角 [1, 1]
+    ];
+
+    // 旋轉時的微調偏移清單（優先原地 (0,0)，其次嘗試避開邊界的常見平移）
+    const ROTATION_KICKS = [
+      [0, 0],
+      [-1, 0], [0, -1], [1, 0], [0, 1],
+      [-1, -1], [-1, 1], [1, -1], [1, 1],
+      [-2, 0], [0, -2], [2, 0], [0, 2]
+    ];
+
+    const PALETTE = [
+      "#fde68a", "#fed7aa", "#fecaca", "#fbcfe8",
+      "#e9d5ff", "#c7d2fe", "#bae6fd", "#a7f3d0",
+      "#d9f99d", "#fef08a", "#fdba74", "#fca5a5"
+    ];
+
+    let boardSize = 8;
+    let mode = "place";
+    let newRotation = 0;
+    let hole = { r: 0, c: 0 };
+    let grid = [];
+    let pieces = new Map();
+    let nextPieceId = 1;
+    let selectedPieceId = null;
+    let cellElements = [];
+
+    const boardEl = document.getElementById("board");
+    const statusBarEl = document.getElementById("statusBar");
+    const presetSizeEl = document.getElementById("presetSize");
+    const customSizeEl = document.getElementById("customSize");
+    const modePlaceEl = document.getElementById("modePlace");
+    const modeHoleEl = document.getElementById("modeHole");
+    const rotateNewBtn = document.getElementById("rotateNewBtn");
+    const undoBtn = document.getElementById("undoBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const solveBtn = document.getElementById("solveBtn");
+
+    const selectedInfoEl = document.getElementById("selectedInfo");
+    const moveUpBtn = document.getElementById("moveUpBtn");
+    const moveDownBtn = document.getElementById("moveDownBtn");
+    const moveLeftBtn = document.getElementById("moveLeftBtn");
+    const moveRightBtn = document.getElementById("moveRightBtn");
+    const rotateSelectedBtn = document.getElementById("rotateSelectedBtn");
+    const deleteSelectedBtn = document.getElementById("deleteSelectedBtn");
+
+    const statsText = document.getElementById("statsText");
+    const msgText = document.getElementById("msgText");
+
+    function isPowerOfTwo(n) {
+      return n >= 2 && (n & (n - 1)) === 0;
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      if (mode === "place") {
+        modePlaceEl.className = "active-place";
+        modeHoleEl.className = "";
+        statusBarEl.classList.remove("hole-mode");
+        msgText.textContent = "目前模式：【放置拼圖模式】—— 點擊空格放置骨牌，或點擊已放骨牌選取調整。";
+      } else {
+        modePlaceEl.className = "";
+        modeHoleEl.className = "active-hole";
+        statusBarEl.classList.add("hole-mode");
+        msgText.textContent = "目前模式：【更改挖空位置】—— 點擊棋盤任一格即可將該格塗黑設為缺口。";
+      }
+      clearPreview();
+      updateCellModeClasses();
+    }
+
+    function clearPreview() {
+      for (const row of cellElements) {
+        for (const el of row) {
+          el.classList.remove("preview-valid", "preview-invalid");
+        }
+      }
+    }
+
+    function getShapeCells(anchorR, anchorC, rot) {
+      return L_SHAPES[rot].map(([dr, dc]) => ({ r: anchorR + dr, c: anchorC + dc }));
+    }
+
+    function isCellsValid(cells, ignorePieceId = null) {
+      return cells.every(({ r, c }) => {
+        if (r < 0 || r >= boardSize || c < 0 || c >= boardSize) return false;
+        const val = grid[r][c];
+        if (val === -1) return false;
+        if (val > 0 && val !== ignorePieceId) return false;
+        return true;
+      });
+    }
+
+    function getCornerAnchoredPlacement(r, c, rot) {
+      const cornerIdx = CELL_ALIGN_ORDER[rot][0];
+      const [dr, dc] = L_SHAPES[rot][cornerIdx];
+      const anchorR = r - dr;
+      const anchorC = c - dc;
+      return {
+        anchorR,
+        anchorC,
+        rot,
+        cells: getShapeCells(anchorR, anchorC, rot)
+      };
+    }
+
+    function findValidPlacementsForRot(r, c, rot) {
+      const results = [];
+      for (const idx of CELL_ALIGN_ORDER[rot]) {
+        const [dr, dc] = L_SHAPES[rot][idx];
+        const anchorR = r - dr;
+        const anchorC = c - dc;
+        const cells = getShapeCells(anchorR, anchorC, rot);
+        if (isCellsValid(cells, null)) {
+          results.push({ anchorR, anchorC, rot, cells });
+        }
+      }
+      return results;
+    }
+
+    function findPlacementForCell(r, c, preferredRot) {
+      if (grid[r][c] !== 0) return null;
+
+      // 1. 優先嘗試目前選擇的旋轉方向（涵蓋該骨牌 3 個組成格的對齊方式）
+      const preferred = findValidPlacementsForRot(r, c, preferredRot);
+      if (preferred.length > 0) {
+        return preferred[0];
+      }
+
+      // 2. 若所選方向無法覆蓋此格，檢查其他方向是否有「唯一吻合」的 L 型擺法（如只剩 3 格 L 型缺口）
+      const fallback = [];
+      for (let offset = 1; offset < L_SHAPES.length; offset++) {
+        const rot = (preferredRot + offset) % L_SHAPES.length;
+        fallback.push(...findValidPlacementsForRot(r, c, rot));
+      }
+      if (fallback.length === 1) {
+        return fallback[0];
+      }
+
+      return null;
+    }
+
+    function applyPreview(r, c) {
+      clearPreview();
+      if (mode !== "place") return;
+      if (grid[r][c] !== 0) return;
+
+      const placement = findPlacementForCell(r, c, newRotation);
+      const valid = placement !== null;
+      const cells = valid
+        ? placement.cells
+        : getCornerAnchoredPlacement(r, c, newRotation).cells;
+
+      cells.forEach(({ r: cr, c: cc }) => {
+        if (cr >= 0 && cr < boardSize && cc >= 0 && cc < boardSize) {
+          cellElements[cr][cc].classList.add(valid ? "preview-valid" : "preview-invalid");
+        }
+      });
+    }
+
+    function updateCellModeClasses() {
+      for (let r = 0; r < boardSize; r++) {
+        for (let c = 0; c < boardSize; c++) {
+          const el = cellElements[r][c];
+          if (!el) continue;
+          el.classList.toggle("hole-target", mode === "hole");
+        }
+      }
+    }
+
+    function rebuildGridFromPieces() {
+      grid = Array.from({ length: boardSize }, () => Array(boardSize).fill(0));
+      grid[hole.r][hole.c] = -1;
+      for (const piece of pieces.values()) {
+        for (const { r, c } of piece.cells) {
+          grid[r][c] = piece.id;
+        }
+      }
+    }
+
+    function initBoard(newSize, keepHole = false) {
+      boardSize = newSize;
+      if (!keepHole || hole.r >= boardSize || hole.c >= boardSize) {
+        hole = { r: 0, c: 0 };
+      }
+      pieces.clear();
+      nextPieceId = 1;
+      selectedPieceId = null;
+      rebuildGridFromPieces();
+      buildBoardDOM();
+      renderBoardValues();
+      updateSelectedControls();
+    }
+
+    function placeNewPiece(r, c) {
+      const placement = findPlacementForCell(r, c, newRotation);
+
+      if (!placement) {
+        const fallbackCells = getCornerAnchoredPlacement(r, c, newRotation).cells;
+        for (const cell of fallbackCells) {
+          if (cell.r < 0 || cell.r >= boardSize || cell.c < 0 || cell.c >= boardSize) {
+            msgText.textContent = `無法放置：骨牌延伸到棋盤外（第 ${cell.r + 1} 列, 第 ${cell.c + 1} 行）。請改點更內側的空白格或旋轉方向。`;
+            return;
+          }
+          const val = grid[cell.r][cell.c];
+          if (val === -1) {
+            msgText.textContent = `無法放置：骨牌碰觸到黑色缺口（第 ${cell.r + 1} 列, 第 ${cell.c + 1} 行）。`;
+            return;
+          }
+          if (val > 0) {
+            msgText.textContent = `無法放置：骨牌與已存在的骨牌 #${val} 重疊（第 ${cell.r + 1} 列, 第 ${cell.c + 1} 行）。`;
+            return;
+          }
+        }
+        msgText.textContent = "無法放置：此位置的空白格無法構成符合目前方向的 L 型骨牌。";
+        return;
+      }
+
+      const id = nextPieceId++;
+      pieces.set(id, {
+        id,
+        anchorR: placement.anchorR,
+        anchorC: placement.anchorC,
+        rot: placement.rot,
+        cells: placement.cells
+      });
+      selectedPieceId = id;
+      rebuildGridFromPieces();
+      renderBoardValues();
+      updateSelectedControls();
+
+      if (placement.rot !== newRotation) {
+        msgText.textContent = `已放置骨牌 #${id}（自動吻合方向 ${placement.rot} 的 L 型空格）並選取，可使用方向鍵移動或按 R 旋轉。`;
+      } else {
+        msgText.textContent = `已放置骨牌 #${id} 並選取，可使用方向鍵移動或按 R 旋轉（靠邊自動微調）。`;
+      }
+    }
+
+    function changeHoleAt(r, c) {
+      hole = { r, c };
+      pieces.clear();
+      nextPieceId = 1;
+      selectedPieceId = null;
+      rebuildGridFromPieces();
+      renderBoardValues();
+      updateSelectedControls();
+      msgText.textContent = `已將第 ${r + 1} 列、第 ${c + 1} 行塗黑設為挖空缺口。`;
+    }
+
+    function moveSelectedPiece(dr, dc) {
+      if (!selectedPieceId || !pieces.has(selectedPieceId)) return;
+      const piece = pieces.get(selectedPieceId);
+      const nextCells = piece.cells.map(({ r, c }) => ({ r: r + dr, c: c + dc }));
+      if (!isCellsValid(nextCells, piece.id)) {
+        msgText.textContent = `骨牌 #${piece.id} 無法向該方向移動：已達邊界、碰觸黑格或與其他骨牌重疊。`;
+        return;
+      }
+      piece.anchorR += dr;
+      piece.anchorC += dc;
+      piece.cells = nextCells;
+      rebuildGridFromPieces();
+      renderBoardValues();
+      msgText.textContent = `已移動骨牌 #${piece.id}。`;
+    }
+
+    // 旋轉選中骨牌並自動微調避開邊界
+    function rotateSelectedPiece() {
+      if (!selectedPieceId || !pieces.has(selectedPieceId)) return;
+      const piece = pieces.get(selectedPieceId);
+      const nextRot = (piece.rot + 1) % L_SHAPES.length;
+
+      for (const [kr, kc] of ROTATION_KICKS) {
+        const candAnchorR = piece.anchorR + kr;
+        const candAnchorC = piece.anchorC + kc;
+        const candCells = getShapeCells(candAnchorR, candAnchorC, nextRot);
+
+        if (isCellsValid(candCells, piece.id)) {
+          piece.anchorR = candAnchorR;
+          piece.anchorC = candAnchorC;
+          piece.rot = nextRot;
+          piece.cells = candCells;
+          rebuildGridFromPieces();
+          renderBoardValues();
+          updateSelectedControls();
+
+          if (kr === 0 && kc === 0) {
+            msgText.textContent = `已將骨牌 #${piece.id} 旋轉至方向 ${nextRot}。`;
+          } else {
+            msgText.textContent = `骨牌 #${piece.id} 旋轉至方向 ${nextRot}，並自動微調 (${kr > 0 ? "+" : ""}${kr}列, ${kc > 0 ? "+" : ""}${kc}行) 避開邊界。`;
+          }
+          return;
+        }
+      }
+
+      msgText.textContent = `骨牌 #${piece.id} 旋轉至方向 ${nextRot} 時被其他骨牌或黑格阻擋，無法完成旋轉。`;
+    }
+
+    function deleteSelectedPiece() {
+      if (!selectedPieceId || !pieces.has(selectedPieceId)) return;
+      const delId = selectedPieceId;
+      pieces.delete(delId);
+      selectedPieceId = null;
+      rebuildGridFromPieces();
+      renderBoardValues();
+      updateSelectedControls();
+      msgText.textContent = `已刪除骨牌 #${delId}。`;
+    }
+
+    function undoMove() {
+      if (pieces.size === 0) {
+        msgText.textContent = "目前沒有可撤銷的骨牌。";
+        return;
+      }
+      const lastId = Math.max(...pieces.keys());
+      pieces.delete(lastId);
+      if (selectedPieceId === lastId) {
+        selectedPieceId = null;
+      }
+      rebuildGridFromPieces();
+      renderBoardValues();
+      updateSelectedControls();
+      msgText.textContent = `已撤銷骨牌 #${lastId}。`;
+    }
+
+    function updateSelectedControls() {
+      const hasSel = selectedPieceId !== null && pieces.has(selectedPieceId);
+      moveUpBtn.disabled = !hasSel;
+      moveDownBtn.disabled = !hasSel;
+      moveLeftBtn.disabled = !hasSel;
+      moveRightBtn.disabled = !hasSel;
+      rotateSelectedBtn.disabled = !hasSel;
+      deleteSelectedBtn.disabled = !hasSel;
+
+      if (!hasSel) {
+        selectedInfoEl.textContent = "目前選中骨牌：無（點擊已放置的骨牌可移動或旋轉）";
+      } else {
+        const p = pieces.get(selectedPieceId);
+        selectedInfoEl.textContent = `目前選中骨牌：#${p.id}（方向 ${p.rot}）`;
+      }
+    }
+
+    function solveByDivideAndConquer() {
+      const totalCells = boardSize * boardSize;
+      const fillable = totalCells - 1;
+
+      if (!isPowerOfTwo(boardSize)) {
+        msgText.textContent = `目前邊長 ${boardSize} 非 2 的冪次（2ⁿ），標準分治法僅保證適用於 2ⁿ×2ⁿ 棋盤。`;
+        return;
+      }
+      if (fillable % 3 !== 0) {
+        msgText.textContent = `剩餘 ${fillable} 格無法被 3 整除，無法完全鋪滿。`;
+        return;
+      }
+
+      initBoard(boardSize, true);
+
+      function addCellsAsPiece(cells, rot = 0) {
+        const id = nextPieceId++;
+        const minR = Math.min(...cells.map((x) => x.r));
+        const minC = Math.min(...cells.map((x) => x.c));
+        pieces.set(id, { id, anchorR: minR, anchorC: minC, rot, cells });
+      }
+
+      function tile(topR, leftC, size, defectR, defectC) {
+        if (size === 2) {
+          const placed = [];
+          for (let r = topR; r < topR + 2; r++) {
+            for (let c = leftC; c < leftC + 2; c++) {
+              if (!(r === defectR && c === defectC)) {
+                placed.push({ r, c });
+              }
+            }
+          }
+          addCellsAsPiece(placed, 0);
+          return;
+        }
+
+        const half = size / 2;
+        const midR = topR + half;
+        const midC = leftC + half;
+
+        const inTL = defectR < midR && defectC < midC;
+        const inTR = defectR < midR && defectC >= midC;
+        const inBL = defectR >= midR && defectC < midC;
+        const inBR = defectR >= midR && defectC >= midC;
+
+        const candidates = [
+          { r: midR - 1, c: midC - 1, hasDefect: inTL },
+          { r: midR - 1, c: midC, hasDefect: inTR },
+          { r: midR, c: midC - 1, hasDefect: inBL },
+          { r: midR, c: midC, hasDefect: inBR }
+        ];
+
+        const centerPlaced = [];
+        candidates.forEach((item) => {
+          if (!item.hasDefect) {
+            centerPlaced.push({ r: item.r, c: item.c });
+          }
+        });
+        addCellsAsPiece(centerPlaced, 0);
+
+        tile(topR, leftC, half, inTL ? defectR : midR - 1, inTL ? defectC : midC - 1);
+        tile(topR, midC, half, inTR ? defectR : midR - 1, inTR ? defectC : midC);
+        tile(midR, leftC, half, inBL ? defectR : midR, inBL ? defectC : midC - 1);
+        tile(midR, midC, half, inBR ? defectR : midR, inBR ? defectC : midC);
+      }
+
+      tile(0, 0, boardSize, hole.r, hole.c);
+      rebuildGridFromPieces();
+      renderBoardValues();
+      updateSelectedControls();
+      msgText.textContent = `分治法完成！已使用 ${pieces.size} 塊 L 型三格骨牌鋪滿全部 ${fillable} 格。`;
+    }
+
+    function buildBoardDOM() {
+      boardEl.className = `board ${boardSize >= 16 ? "size-16" : ""}`;
+      boardEl.style.gridTemplateColumns = `repeat(${boardSize}, auto)`;
+      boardEl.innerHTML = "";
+      cellElements = Array.from({ length: boardSize }, () => Array(boardSize).fill(null));
+
+      for (let r = 0; r < boardSize; r++) {
+        for (let c = 0; c < boardSize; c++) {
+          const cellEl = document.createElement("div");
+          cellEl.className = "cell";
+          if (mode === "hole") {
+            cellEl.classList.add("hole-target");
+          }
+
+          cellEl.addEventListener("mouseenter", () => {
+            if (mode === "place") {
+              applyPreview(r, c);
+            }
+          });
+
+          cellEl.addEventListener("click", () => {
+            if (mode === "hole") {
+              changeHoleAt(r, c);
+              return;
+            }
+            const val = grid[r][c];
+            if (val > 0) {
+              selectedPieceId = val;
+              clearPreview();
+              renderBoardValues();
+              updateSelectedControls();
+              msgText.textContent = `已選中骨牌 #${val}（可使用方向鍵移動或按 R 旋轉，靠邊會自動微調）。`;
+            } else if (val === 0) {
+              placeNewPiece(r, c);
+            }
+          });
+
+          boardEl.appendChild(cellEl);
+          cellElements[r][c] = cellEl;
+        }
+      }
+
+      boardEl.addEventListener("mouseleave", clearPreview);
+    }
+
+    function renderBoardValues() {
+      const totalCells = boardSize * boardSize;
+      const fillable = totalCells - 1;
+      const targetPieces = Math.floor(fillable / 3);
+      const divNote = fillable % 3 === 0 ? `目標 ${targetPieces} 塊` : `不可整除（餘 ${fillable % 3}）`;
+
+      statsText.textContent =
+        `棋盤：${boardSize}×${boardSize}（${totalCells} 格）｜已挖 1 格｜剩餘可鋪：${fillable} 格｜已放拼圖：${pieces.size} 塊（${divNote}）`;
+
+      rotateNewBtn.textContent = `新骨牌旋轉（方向 ${newRotation}）`;
+
+      for (let r = 0; r < boardSize; r++) {
+        for (let c = 0; c < boardSize; c++) {
+          const val = grid[r][c];
+          const cellEl = cellElements[r][c];
+          cellEl.classList.remove("hole-cell", "selected-piece");
+          cellEl.style.backgroundColor = "#ffffff";
+          cellEl.style.color = "";
+          cellEl.textContent = "";
+
+          if (val === -1) {
+            cellEl.classList.add("hole-cell");
+            cellEl.style.backgroundColor = "#000000";
+            cellEl.style.color = "#000000";
+          } else if (val > 0) {
+            cellEl.style.backgroundColor = PALETTE[(val - 1) % PALETTE.length];
+            cellEl.textContent = val;
+            if (val === selectedPieceId) {
+              cellEl.classList.add("selected-piece");
+            }
+          }
+        }
+      }
+
+      // 再次確保缺口位置保持純黑塗滿
+      if (cellElements[hole.r] && cellElements[hole.r][hole.c]) {
+        const hCell = cellElements[hole.r][hole.c];
+        hCell.classList.add("hole-cell");
+        hCell.style.backgroundColor = "#000000";
+        hCell.style.color = "#000000";
+        hCell.textContent = "";
+      }
+    }
+
+    presetSizeEl.addEventListener("change", () => {
+      if (presetSizeEl.value === "custom") {
+        customSizeEl.style.display = "inline-block";
+        const val = Math.max(2, Math.min(20, parseInt(customSizeEl.value, 10) || 8));
+        customSizeEl.value = val;
+        initBoard(val, false);
+      } else {
+        customSizeEl.style.display = "none";
+        initBoard(parseInt(presetSizeEl.value, 10), false);
+      }
+    });
+
+    customSizeEl.addEventListener("change", () => {
+      const val = Math.max(2, Math.min(20, parseInt(customSizeEl.value, 10) || 8));
+      customSizeEl.value = val;
+      initBoard(val, false);
+    });
+
+    modePlaceEl.addEventListener("click", () => setMode("place"));
+    modeHoleEl.addEventListener("click", () => setMode("hole"));
+
+    rotateNewBtn.addEventListener("click", () => {
+      newRotation = (newRotation + 1) % L_SHAPES.length;
+      rotateNewBtn.textContent = `新骨牌旋轉（方向 ${newRotation}）`;
+    });
+
+    moveUpBtn.addEventListener("click", () => moveSelectedPiece(-1, 0));
+    moveDownBtn.addEventListener("click", () => moveSelectedPiece(1, 0));
+    moveLeftBtn.addEventListener("click", () => moveSelectedPiece(0, -1));
+    moveRightBtn.addEventListener("click", () => moveSelectedPiece(0, 1));
+    rotateSelectedBtn.addEventListener("click", rotateSelectedPiece);
+    deleteSelectedBtn.addEventListener("click", deleteSelectedPiece);
+
+    undoBtn.addEventListener("click", undoMove);
+    resetBtn.addEventListener("click", () => {
+      initBoard(boardSize, true);
+      msgText.textContent = "棋盤已重置，保留目前純黑挖空缺口。";
+    });
+    solveBtn.addEventListener("click", solveByDivideAndConquer);
+
+    window.addEventListener("keydown", (e) => {
+      if (!selectedPieceId || !pieces.has(selectedPieceId)) return;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+        if (e.key === "ArrowUp") moveSelectedPiece(-1, 0);
+        if (e.key === "ArrowDown") moveSelectedPiece(1, 0);
+        if (e.key === "ArrowLeft") moveSelectedPiece(0, -1);
+        if (e.key === "ArrowRight") moveSelectedPiece(0, 1);
+      } else if (e.key === "r" || e.key === "R") {
+        rotateSelectedPiece();
+      }
+    });
+
+    initBoard(8, false);
+  </script>
+</body>
+</html>
