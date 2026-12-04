@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>魷魚遊戲：墊腳石橋 (可選人數與主畫面版)</title>
+<style>
+  :root {
+    --bg-dark: #06070a;
+    --bg-panel: #10131d;
+    --squid-pink: #ff007f;
+    --squid-pink-glow: rgba(255, 0, 127, 0.5);
+    --squid-teal: #00e5cc;
+    --squid-teal-glow: rgba(0, 229, 204, 0.45);
+    --gold: #ffd700;
+    --danger: #ff3333;
+    --text-main: #f0f4f8;
+    --text-muted: #8b9bb4;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ==================== 主畫面 (Start Screen) ==================== */
+  .main-menu-screen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 50% 45%, #161929 0%, #050609 80%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 20px;
+    transition: opacity 0.3s ease;
+  }
+
+  .main-menu-screen.hidden {
+    display: none;
+  }
+
+  .menu-card {
+    background: rgba(16, 19, 29, 0.94);
+    border: 2px solid var(--squid-pink);
+    border-radius: 18px;
+    max-width: 540px;
+    width: 100%;
+    padding: clamp(22px, 4vh, 36px) clamp(20px, 3vw, 32px);
+    box-shadow: 0 0 50px rgba(255, 0, 127, 0.28);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(14px, 2.2vh, 22px);
+    text-align: center;
+  }
+
+  .menu-shapes {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .menu-shapes .shape-circle {
+    width: 24px; height: 24px;
+    border: 3px solid var(--squid-pink);
+    border-radius: 50%;
+  }
+
+  .menu-shapes .shape-triangle {
+    width: 0; height: 0;
+    border-left: 13px solid transparent;
+    border-right: 13px solid transparent;
+    border-bottom: 23px solid var(--squid-pink);
+  }
+
+  .menu-shapes .shape-square {
+    width: 22px; height: 22px;
+    border: 3px solid var(--squid-pink);
+  }
+
+  .menu-title {
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    font-weight: 900;
+    letter-spacing: 3px;
+  }
+
+  .menu-title span {
+    color: var(--squid-pink);
+  }
+
+  .menu-subtitle {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .menu-section {
+    width: 100%;
+    text-align: left;
+    background: #0a0c14;
+    border: 1px solid #1e2438;
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+
+  .menu-section-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--squid-teal);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .menu-options-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .menu-options-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  .option-chip {
+    background: #141826;
+    color: #b8c4d9;
+    border: 1.5px solid #28304a;
+    border-radius: 8px;
+    padding: 9px 8px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s ease;
+  }
+
+  .option-chip:hover {
+    border-color: var(--squid-teal);
+    color: #fff;
+  }
+
+  .option-chip.selected {
+    background: rgba(255, 0, 127, 0.2);
+    border-color: var(--squid-pink);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(255, 0, 127, 0.35);
+  }
+
+  .option-chip.player-chip.selected {
+    background: rgba(0, 229, 204, 0.2);
+    border-color: var(--squid-teal);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(0, 229, 204, 0.3);
+  }
+
+  .custom-player-row {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .custom-player-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--squid-teal);
+    cursor: pointer;
+  }
+
+  .player-count-badge {
+    background: var(--squid-teal);
+    color: #041412;
+    font-weight: 900;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    min-width: 58px;
+    text-align: center;
+  }
+
+  .btn-start-game {
+    width: 100%;
+    padding: 13px 20px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #ff007f, #cc0066);
+    color: #fff;
+    font-size: 1.08rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    cursor: pointer;
+    box-shadow: 0 0 22px var(--squid-pink-glow);
+    transition: transform 0.18s ease, filter 0.18s ease;
+  }
+
+  .btn-start-game:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.12);
+  }
+
+  /* ==================== 頂部霓虹導覽列 ==================== */
+  header {
+    background: linear-gradient(180deg, #131622 0%, #0a0c12 100%);
+    border-bottom: 2px solid var(--squid-pink);
+    padding: clamp(6px, 1.1vh, 12px) clamp(12px, 2vw, 24px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 20px rgba(255, 0, 127, 0.2);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .shapes {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .shape-circle {
+    width: 14px; height: 14px;
+    border: 2px solid var(--squid-pink);
+    border-radius: 50%;
+  }
+
+  .shape-triangle {
+    width: 0; height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-bottom: 14px solid var(--squid-pink);
+  }
+
+  .shape-square {
+    width: 13px; height: 13px;
+    border: 2px solid var(--squid-pink);
+  }
+
+  h1 {
+    font-size: clamp(1rem, 1.5vw, 1.25rem);
+    letter-spacing: 1.5px;
+    font-weight: 800;
+  }
+
+  h1 span {
+    color: var(--squid-pink);
+  }
+
+  /* 關卡切換與人數控制列 */
+  .header-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .level-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .level-btn {
+    background: #191d2e;
+    color: var(--text-muted);
+    border: 1px solid #2b314d;
+    padding: clamp(4px, 0.7vh, 7px) clamp(8px, 1.1vw, 13px);
+    border-radius: 6px;
+    font-size: clamp(0.74rem, 0.92vw, 0.84rem);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .level-btn:hover {
+    border-color: var(--squid-teal);
+    color: #fff;
+  }
+
+  .level-btn.active {
+    background: var(--squid-pink);
+    color: #fff;
+    border-color: var(--squid-pink);
+    box-shadow: 0 0 10px var(--squid-pink-glow);
+  }
+
+  .player-select-box {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: #141826;
+    border: 1px solid #2e3754;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: clamp(0.74rem, 0.92vw, 0.84rem);
+    color: var(--squid-teal);
+    font-weight: 700;
+  }
+
+  .player-select-box select {
+    background: #0b0e17;
+    color: #fff;
+    border: 1px solid #354061;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-weight: 700;
+    font-size: inherit;
+    cursor: pointer;
+    outline: none;
+  }
+
+  /* 狀態儀表板 */
+  .hud {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: clamp(6px, 1vw, 12px);
+    padding: clamp(6px, 1vh, 12px) clamp(12px, 2vw, 24px);
+    background: var(--bg-panel);
+    border-bottom: 1px solid #1e2336;
+    flex-shrink: 0;
+  }
+
+  .stat-card {
+    background: #0a0c14;
+    border: 1px solid #1e2336;
+    border-radius: 8px;
+    padding: clamp(5px, 0.8vh, 9px) clamp(8px, 1.2vw, 14px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .stat-label {
+    font-size: clamp(0.68rem, 0.85vw, 0.76rem);
+    color: var(--text-muted);
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stat-value {
+    font-size: clamp(0.95rem, 1.5vw, 1.3rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .stat-value.timer { color: var(--squid-pink); }
+  .stat-value.timer.urgent {
+    color: var(--danger);
+    animation: pulseDanger 0.6s infinite alternate;
+  }
+  .stat-value.player { color: var(--squid-teal); }
+  .stat-value.survivors { color: var(--gold); }
+
+  @keyframes pulseDanger {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0.6; transform: scale(1.05); }
+  }
+
+  /* 控制與狀態工具列 */
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: clamp(6px, 0.9vh, 10px) clamp(12px, 2vw, 24px);
+    background: #0d1019;
+    border-bottom: 1px solid #191e2e;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .action-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .btn {
+    padding: clamp(5px, 0.7vh, 8px) clamp(10px, 1.2vw, 15px);
+    border-radius: 6px;
+    border: none;
+    font-weight: 700;
+    font-size: clamp(0.76rem, 0.95vw, 0.88rem);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .btn-restart {
+    background: #23293d;
+    color: #fff;
+    border: 1px solid #353e5c;
+  }
+
+  .btn-restart:hover {
+    background: #2f3752;
+  }
+
+  .btn-home {
+    background: #171c2b;
+    color: var(--squid-teal);
+    border: 1px solid rgba(0, 229, 204, 0.45);
+  }
+
+  .btn-home:hover {
+    background: rgba(0, 229, 204, 0.14);
+  }
+
+  .status-banner {
+    font-size: clamp(0.8rem, 1vw, 0.94rem);
+    color: #d0d9e8;
+    font-weight: 500;
+  }
+
+  .status-banner strong {
+    color: var(--squid-teal);
+  }
+
+  /* 舞台主區域：全面熄燈無照明背景，單頁自適應 */
+  .stage-wrapper {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: clamp(10px, 1.8vh, 22px) clamp(10px, 1.5vw, 20px);
+    background: radial-gradient(circle at 50% 50%, #090b10 0%, #020203 80%);
+    overflow: hidden;
+  }
+
+  .dark-mode-badge {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 0, 127, 0.14);
+    border: 1px solid rgba(255, 0, 127, 0.55);
+    color: #ff7ab8;
+    padding: 3px 16px;
+    border-radius: 20px;
+    font-size: clamp(0.74rem, 0.9vw, 0.84rem);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+
+  /* 橫向競技場容器 */
+  .bridge-arena {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 1.2vw, 16px);
+  }
+
+  /* 左側起點平台 & 右側終點平台 */
+  .platform {
+    width: clamp(115px, 12vw, 165px);
+    height: clamp(170px, 42vh, 270px);
+    border-radius: 12px;
+    padding: clamp(8px, 1.2vh, 14px) 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .platform-start {
+    background: linear-gradient(90deg, #0d111b, #151c2c);
+    border: 2px solid var(--squid-teal);
+    box-shadow: 0 0 18px rgba(0, 229, 204, 0.15);
+  }
+
+  .platform-title {
+    font-weight: 800;
+    font-size: clamp(0.8rem, 1.05vw, 0.95rem);
+    letter-spacing: 0.5px;
+  }
+
+  .platform-start .platform-title {
+    color: var(--squid-teal);
+  }
+
+  .start-active-slot {
+    min-height: 46px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .start-slot-hint {
+    font-size: 0.7rem;
+    color: var(--squid-teal);
+    font-weight: 700;
+  }
+
+  .queue-dots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    overflow-y: auto;
+    max-height: 45%;
+  }
+
+  .queue-badge {
+    font-size: clamp(0.62rem, 0.75vw, 0.7rem);
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: #0a0e17;
+    border: 1px solid #222d44;
+    color: #8b9bb4;
+  }
+
+  .queue-badge.current {
+    background: var(--squid-teal);
+    color: #041412;
+    font-weight: 900;
+    border-color: #fff;
+  }
+
+  .queue-badge.eliminated {
+    text-decoration: line-through;
+    opacity: 0.35;
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .queue-badge.survived {
+    background: var(--gold);
+    color: #000;
+    border-color: var(--gold);
+    font-weight: 800;
+  }
+
+  .platform-end {
+    background: linear-gradient(90deg, rgba(255, 0, 127, 0.12), rgba(255, 215, 0, 0.18));
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.18);
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .survivor-tokens-box {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    max-height: 55%;
+    overflow-y: auto;
+  }
+
+  /* 橫向玻璃橋主體 */
+  .bridge-track {
+    flex: 1;
+    min-width: 0;
+    max-width: 1280px;
+    height: clamp(190px, 46vh, 300px);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(3px, 0.55vw, 10px);
+    position: relative;
+    padding: 14px 6px;
+  }
+
+  /* 上下兩側金屬鋼樑軌道 */
+  .bridge-track::before,
+  .bridge-track::after {
+    content: "";
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    height: 5px;
+    background: linear-gradient(180deg, #272d3d, #48526b, #1d222e);
+    border-radius: 3px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
+  }
+  .bridge-track::before { top: 6px; }
+  .bridge-track::after { bottom: 6px; }
+
+  /* 每一階直欄 */
+  .bridge-col {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(6px, 1.1vh, 12px);
+    position: relative;
+  }
+
+  .step-num {
+    font-size: clamp(0.65rem, 0.85vw, 0.78rem);
+    color: #465069;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .bridge-col.next-col .step-num {
+    color: var(--squid-pink);
+    font-weight: 900;
+  }
+
+  /* 單塊玻璃樣式：全面熄燈無照明，玩過後不做任何註明 */
+  .glass-tile {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    border-radius: 7px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(70, 88, 115, 0.06);
+    border: 1.5px solid rgba(110, 130, 160, 0.2);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+    transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    cursor: default;
+  }
+
+  /* 可點擊的下一階玻璃 */
+  .bridge-col.next-col .glass-tile:not(.broken) {
+    cursor: pointer;
+    border-color: var(--squid-pink);
+    box-shadow: 0 0 14px rgba(255, 0, 127, 0.35), inset 0 0 10px rgba(255, 0, 127, 0.15);
+    animation: pulseTarget 1.4s infinite alternate;
+  }
+
+  .bridge-col.next-col .glass-tile:not(.broken):hover {
+    transform: translateY(-2px) scale(1.04);
+    background: rgba(255, 0, 127, 0.22);
+    border-color: #fff;
+    z-index: 4;
+  }
+
+  @keyframes pulseTarget {
+    from { box-shadow: 0 0 8px rgba(255, 0, 127, 0.25); }
+    to { box-shadow: 0 0 18px rgba(255, 0, 127, 0.65); }
+  }
+
+  /* 已碎裂的普通玻璃 */
+  .glass-tile.broken {
+    background: rgba(5, 6, 9, 0.35);
+    border: 1px dashed rgba(255, 51, 51, 0.35);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .glass-tile.broken::after {
+    content: "✕";
+    color: rgba(255, 75, 75, 0.65);
+    font-size: clamp(0.75rem, 1.1vw, 0.95rem);
+    font-weight: 800;
+  }
+
+  /* 玩家角色棋子 */
+  .player-token {
+    width: clamp(26px, 2.5vw, 38px);
+    height: clamp(26px, 2.5vw, 38px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #19a394, #0a5c53);
+    border: 2px solid #fff;
+    color: #fff;
+    font-weight: 900;
+    font-size: clamp(0.62rem, 0.82vw, 0.8rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.9), 0 0 12px var(--squid-teal-glow);
+    z-index: 5;
+    animation: popIn 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+  }
+
+  .player-token.falling {
+    animation: fallDown 0.65s ease-in forwards;
+    background: var(--danger);
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.4); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes fallDown {
+    0% { transform: scale(1) rotate(0deg); opacity: 1; }
+    100% { transform: scale(0.15) rotate(180deg); opacity: 0; }
+  }
+
+  /* 遊戲結束結算彈窗 */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 6, 10, 0.88);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+
+  .modal-overlay.show {
+    display: flex;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal-box {
+    background: #141826;
+    border: 2px solid var(--squid-pink);
+    border-radius: 14px;
+    max-width: 420px;
+    width: 100%;
+    padding: 26px 22px;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(255, 0, 127, 0.35);
+  }
+
+  .modal-title {
+    font-size: 1.55rem;
+    font-weight: 900;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+  }
+
+  .modal-title.win { color: var(--gold); }
+  .modal-title.lose { color: var(--danger); }
+
+  .modal-desc {
+    color: #c2cde0;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    margin-bottom: 18px;
+  }
+
+  .modal-stats {
+    background: #0c0e17;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    text-align: left;
+    font-size: 0.84rem;
+  }
+
+  .modal-stats div span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.74rem;
+  }
+
+  .modal-stats div strong {
+    color: #fff;
+    font-size: 1.02rem;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    background: var(--squid-pink);
+    color: #fff;
+    padding: 10px 20px;
+    font-size: 0.94rem;
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.15);
+  }
+
+  .btn-secondary-modal {
+    background: #1c2236;
+    color: var(--squid-teal);
+    border: 1px solid rgba(0, 229, 204, 0.5);
+    padding: 10px 20px;
+    font-size: 0.94rem;
+  }
+
+  .btn-secondary-modal:hover {
+    background: rgba(0, 229, 204, 0.16);
+  }
+
+  .kbd-hint {
+    font-size: clamp(0.7rem, 0.85vw, 0.8rem);
+    color: var(--text-muted);
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  kbd {
+    background: #181d2c;
+    border: 1px solid #2e364f;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-family: monospace;
+    color: #e2e8f0;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== 主畫面 ==================== -->
+<div class="main-menu-screen" id="mainMenuScreen">
+  <div class="menu-card">
+    <div class="menu-shapes">
+      <div class="shape-circle"></div>
+      <div class="shape-triangle"></div>
+      <div class="shape-square"></div>
+    </div>
+    <div class="menu-title">魷魚遊戲 <span>墊腳石橋</span></div>
+    <div class="menu-subtitle">
+      全場無照明、走過的路徑不留標記。<br>
+      每位闖關者皆須從起點親自選擇前進路線，直到抵達終點或全數淘汰！
+    </div>
+
+    <!-- 選擇關卡難度 -->
+    <div class="menu-section">
+      <div class="menu-section-label">
+        <span>1. 選擇挑戰關卡</span>
+      </div>
+      <div class="menu-options-grid" id="menuLevelGrid"></div>
+    </div>
+
+    <!-- 選擇參賽人數 -->
+    <div class="menu-section">
+      <div class="menu-section-label">
+        <span>2. 選擇闖關參賽人數</span>
+        <span class="player-count-badge" id="menuPlayerBadge">16 人</span>
+      </div>
+      <div class="menu-options-row" id="menuPlayerPresets"></div>
+      <div class="custom-player-row">
+        <span>自訂人數 (1~30人)</span>
+        <input type="range" id="menuPlayerSlider" min="1" max="30" value="16" oninput="setSelectedPlayers(parseInt(this.value, 10))">
+      </div>
+    </div>
+
+    <button class="btn-start-game" onclick="startGameFromMenu()">
+      ▶ 開始闖關挑戰
+    </button>
+  </div>
+</div>
+
+<!-- ==================== 遊戲主介面 ==================== -->
+<header>
+  <div class="brand">
+    <div class="shapes">
+      <div class="shape-circle"></div>
+      <div class="shape-triangle"></div>
+      <div class="shape-square"></div>
+    </div>
+    <h1>魷魚遊戲 <span>暗黑玻璃橋</span></h1>
+  </div>
+  <div class="header-controls">
+    <div class="level-selector" id="levelSelector"></div>
+    <div class="player-select-box">
+      <label for="headerPlayerSelect">人數：</label>
+      <select id="headerPlayerSelect" onchange="changePlayerCountInGame(parseInt(this.value, 10))"></select>
+    </div>
+  </div>
+</header>
+
+<section class="hud">
+  <div class="stat-card">
+    <div class="stat-label">剩餘時間</div>
+    <div class="stat-value timer" id="timerDisplay">03:00</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">當前闖關者編號</div>
+    <div class="stat-value player" id="playerDisplay">001 號</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">當前位置（由左至右）</div>
+    <div class="stat-value" id="progressDisplay">起點 (0 / 18)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">剩餘步數純運氣生還率</div>
+    <div class="stat-value" id="probDisplay">0.0004%</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">已抵達終點生還者</div>
+    <div class="stat-value survivors" id="survivorDisplay">0 / 16 人</div>
+  </div>
+</section>
+
+<div class="controls-bar">
+  <div class="status-banner" id="statusBanner">
+    全場無照明且不標記走過的路徑，請憑記憶與運氣親自從起點出發！
+  </div>
+  <div class="action-group">
+    <button class="btn btn-restart" onclick="initLevel(currentLevelIdx, selectedTotalPlayers)">
+      ↻ 再玩一次
+    </button>
+    <button class="btn btn-home" onclick="returnToMainMenu()">
+      ⌂ 回主畫面
+    </button>
+  </div>
+</div>
+
+<main class="stage-wrapper" id="stageWrapper">
+  <div class="dark-mode-badge">
+    🌑 全場照明已全面關閉 — 強化玻璃無任何光澤與標記提示，請自行記住路徑！
+  </div>
+
+  <div class="bridge-arena">
+    <!-- 左側：起點高台 -->
+    <div class="platform platform-start" id="startPlatform">
+      <div class="platform-title">🚩 起點高台</div>
+      <div class="start-active-slot" id="startActiveSlot"></div>
+      <div class="queue-dots" id="queueDots"></div>
+    </div>
+
+    <!-- 中間：由左至右橫向玻璃橋 -->
+    <div class="bridge-track" id="bridgeTrack"></div>
+
+    <!-- 右側：終點安全平台 -->
+    <div class="platform platform-end">
+      <div class="platform-title">🏁 終點平台</div>
+      <div style="font-size: 0.72rem; color: #f5e193;">抵達即過關</div>
+      <div class="survivor-tokens-box" id="endSurvivorsBox"></div>
+    </div>
+  </div>
+
+  <div class="kbd-hint">
+    操作提示：每位闖關者皆從<strong>左側起點</strong>出發，已踏過的玻璃不會標記顏色，請自行記住安全位置（鍵盤 <kbd>↑</kbd> 上排玻璃 / <kbd>↓</kbd> 下排玻璃）
+  </div>
+</main>
+
+<!-- 結算視窗 -->
+<div class="modal-overlay" id="resultModal">
+  <div class="modal-box">
+    <div class="modal-title" id="modalTitle">關卡結算</div>
+    <div class="modal-desc" id="modalDesc">結算說明</div>
+    <div class="modal-stats">
+      <div><span>最終生還人數</span><strong id="statSurvivors">0 人</strong></div>
+      <div><span>淘汰參賽者</span><strong id="statEliminated">0 人</strong></div>
+      <div><span>剩餘時間</span><strong id="statTimeLeft">00:00</strong></div>
+      <div><span>累積獎金池</span><strong id="statPrize">₩ 0 億</strong></div>
+    </div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script>
+  const LEVELS = [
+    {
+      id: 0,
+      name: "第一關：新手試煉 (6階)",
+      shortName: "第一關 (6階)",
+      steps: 6,
+      timeLimit: 60
+    },
+    {
+      id: 1,
+      name: "第二關：進階對決 (12階)",
+      shortName: "第二關 (12階)",
+      steps: 12,
+      timeLimit: 120
+    },
+    {
+      id: 2,
+      name: "第三關：經典原版 (18階)",
+      shortName: "第三關 (18階)",
+      steps: 18,
+      timeLimit: 180
+    },
+    {
+      id: 3,
+      name: "第四關：極速死鬥 (18階/90秒)",
+      shortName: "第四關 (90秒)",
+      steps: 18,
+      timeLimit: 90
+    }
+  ];
+
+  const PLAYER_PRESETS = [4, 8, 12, 16, 20];
+
+  let currentLevelIdx = 2;
+  let selectedTotalPlayers = 16;
+
+  let bridge = [];
+  let currentStep = 0; // 0 = 站在左側起點高台, 1..steps = 站在該階玻璃上
+  let currentLane = null; // 'top' | 'bottom' | null
+  let currentPlayer = 1;
+  let totalPlayers = 16;
+  let survivors = [];
+  let eliminated = [];
+  let timeLeft = 180;
+  let timerInterval = null;
+  let isGameOver = true;
+  let isAnimating = false;
+
+  // ==================== 主畫面初始化與互動 ====================
+  function initMainMenu() {
+    const levelGrid = document.getElementById("menuLevelGrid");
+    levelGrid.innerHTML = "";
+    LEVELS.forEach((lvl, idx) => {
+      const chip = document.createElement("div");
+      chip.className = "option-chip" + (idx === currentLevelIdx ? " selected" : "");
+      chip.textContent = lvl.name;
+      chip.onclick = () => {
+        currentLevelIdx = idx;
+        initMainMenu();
+      };
+      levelGrid.appendChild(chip);
+    });
+
+    const presetRow = document.getElementById("menuPlayerPresets");
+    presetRow.innerHTML = "";
+    PLAYER_PRESETS.forEach(count => {
+      const chip = document.createElement("div");
+      chip.className = "option-chip player-chip" + (count === selectedTotalPlayers ? " selected" : "");
+      chip.textContent = `${count} 人`;
+      chip.onclick = () => setSelectedPlayers(count);
+      presetRow.appendChild(chip);
+    });
+
+    document.getElementById("menuPlayerSlider").value = selectedTotalPlayers;
+    document.getElementById("menuPlayerBadge").textContent = `${selectedTotalPlayers} 人`;
+  }
+
+  function setSelectedPlayers(count) {
+    selectedTotalPlayers = Math.max(1, Math.min(30, count));
+    initMainMenu();
+  }
+
+  function populateHeaderPlayerSelect() {
+    const sel = document.getElementById("headerPlayerSelect");
+    sel.innerHTML = "";
+    for (let i = 1; i <= 30; i++) {
+      const opt = document.createElement("option");
+      opt.value = i;
+      opt.textContent = `${i} 人`;
+      if (i === selectedTotalPlayers) opt.selected = true;
+      sel.appendChild(opt);
+    }
+  }
+
+  function startGameFromMenu() {
+    document.getElementById("mainMenuScreen").classList.add("hidden");
+    populateHeaderPlayerSelect();
+    initLevel(currentLevelIdx, selectedTotalPlayers);
+  }
+
+  function returnToMainMenu() {
+    clearInterval(timerInterval);
+    isGameOver = true;
+    closeModal();
+    initMainMenu();
+    document.getElementById("mainMenuScreen").classList.remove("hidden");
+  }
+
+  function changePlayerCountInGame(newCount) {
+    selectedTotalPlayers = newCount;
+    initLevel(currentLevelIdx, selectedTotalPlayers);
+  }
+
+  // ==================== 遊戲核心邏輯 ====================
+  function renderLevelButtons() {
+    const container = document.getElementById("levelSelector");
+    container.innerHTML = "";
+    LEVELS.forEach((lvl, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "level-btn" + (idx === currentLevelIdx ? " active" : "");
+      btn.textContent = lvl.shortName;
+      btn.title = lvl.name;
+      btn.onclick = () => initLevel(idx, selectedTotalPlayers);
+      container.appendChild(btn);
+    });
+  }
+
+  function initLevel(idx, playerCount = selectedTotalPlayers) {
+    currentLevelIdx = idx;
+    selectedTotalPlayers = playerCount;
+    const cfg = LEVELS[idx];
+    clearInterval(timerInterval);
+    closeModal();
+
+    const headerSel = document.getElementById("headerPlayerSelect");
+    if (headerSel) headerSel.value = selectedTotalPlayers;
+
+    totalPlayers = selectedTotalPlayers;
+    currentPlayer = 1;
+    currentStep = 0;
+    currentLane = null;
+    survivors = [];
+    eliminated = [];
+    timeLeft = cfg.timeLimit;
+    isGameOver = false;
+    isAnimating = false;
+
+    bridge = [];
+    for (let i = 0; i < cfg.steps; i++) {
+      bridge.push({
+        temperedLane: Math.random() < 0.5 ? "top" : "bottom",
+        topBroken: false,
+        bottomBroken: false
+      });
+    }
+
+    renderLevelButtons();
+    renderAll();
+    setBanner(`<strong>${formatPlayerId(currentPlayer)} 號</strong> 站在左側起點，請親自選擇第 1 階的 <strong>上方</strong> 或 <strong>下方</strong> 玻璃！`);
+
+    timerInterval = setInterval(() => {
+      if (isGameOver) return;
+      timeLeft--;
+      updateHUD();
+      if (timeLeft <= 0) {
+        endGame(false, "時間耗盡！橋樑引爆裝置啟動，所有尚未抵達終點的參賽者全數淘汰。");
+      }
+    }, 1000);
+  }
+
+  function formatPlayerId(num) {
+    return String(num).padStart(3, "0");
+  }
+
+  function renderAll(fallingInfo = null) {
+    renderStartPlatform(fallingInfo);
+    renderBridge(fallingInfo);
+    renderEndPlatform();
+    renderQueue();
+    updateHUD();
+  }
+
+  function renderStartPlatform(fallingInfo) {
+    const slot = document.getElementById("startActiveSlot");
+    slot.innerHTML = "";
+    if (!isGameOver && currentStep === 0 && !fallingInfo) {
+      const token = document.createElement("div");
+      token.className = "player-token";
+      token.textContent = formatPlayerId(currentPlayer);
+      slot.appendChild(token);
+
+      const hint = document.createElement("div");
+      hint.className = "start-slot-hint";
+      hint.textContent = "準備出發 ➔";
+      slot.appendChild(hint);
+    } else {
+      const hint = document.createElement("div");
+      hint.className = "start-slot-hint";
+      hint.style.color = "#5b6885";
+      hint.textContent = isGameOver ? "比賽結束" : "闖關進行中";
+      slot.appendChild(hint);
+    }
+  }
+
+  function renderEndPlatform() {
+    const box = document.getElementById("endSurvivorsBox");
+    box.innerHTML = "";
+    survivors.forEach(p => {
+      const badge = document.createElement("span");
+      badge.className = "queue-badge survived";
+      badge.textContent = formatPlayerId(p);
+      box.appendChild(badge);
+    });
+  }
+
+  function renderBridge(fallingInfo = null) {
+    const track = document.getElementById("bridgeTrack");
+    track.innerHTML = "";
+    const totalSteps = bridge.length;
+
+    for (let step = 1; step <= totalSteps; step++) {
+      const colData = bridge[step - 1];
+      const isNextCol = (!isGameOver && !isAnimating && step === currentStep + 1);
+
+      const colEl = document.createElement("div");
+      colEl.className = "bridge-col" + (isNextCol ? " next-col" : "");
+      colEl.dataset.step = step;
+
+      const topLabel = document.createElement("div");
+      topLabel.className = "step-num";
+      topLabel.textContent = step;
+
+      const bottomLabel = document.createElement("div");
+      bottomLabel.className = "step-num";
+      bottomLabel.textContent = step;
+
+      const topTile = createTileElement(step, "top", colData, isNextCol, fallingInfo);
+      const bottomTile = createTileElement(step, "bottom", colData, isNextCol, fallingInfo);
+
+      colEl.appendChild(topLabel);
+      colEl.appendChild(topTile);
+      colEl.appendChild(bottomTile);
+      colEl.appendChild(bottomLabel);
+      track.appendChild(colEl);
+    }
+  }
+
+  function createTileElement(step, lane, colData, isNextCol, fallingInfo) {
+    const tile = document.createElement("div");
+    tile.className = "glass-tile";
+    tile.dataset.step = step;
+    tile.dataset.lane = lane;
+
+    const isBroken = (lane === "top" ? colData.topBroken : colData.bottomBroken);
+    if (isBroken) tile.classList.add("broken");
+
+    if (!isGameOver && currentStep === step && currentLane === lane && !fallingInfo) {
+      const token = document.createElement("div");
+      token.className = "player-token";
+      token.textContent = formatPlayerId(currentPlayer);
+      tile.appendChild(token);
+    }
+
+    if (fallingInfo && fallingInfo.step === step && fallingInfo.lane === lane) {
+      const token = document.createElement("div");
+      token.className = "player-token falling";
+      token.textContent = formatPlayerId(fallingInfo.player);
+      tile.appendChild(token);
+    }
+
+    if (isNextCol && !isBroken) {
+      tile.onclick = () => handleStepChoice(lane);
+    }
+
+    return tile;
+  }
+
+  function handleStepChoice(lane) {
+    if (isGameOver || isAnimating) return;
+
+    const targetStep = currentStep + 1;
+    if (targetStep > bridge.length) return;
+    const colData = bridge[targetStep - 1];
+
+    if ((lane === "top" && colData.topBroken) || (lane === "bottom" && colData.bottomBroken)) {
+      return;
+    }
+
+    const isSafe = (colData.temperedLane === lane);
+
+    if (isSafe) {
+      currentStep = targetStep;
+      currentLane = lane;
+
+      setBanner(`✅ <strong>${formatPlayerId(currentPlayer)} 號</strong> 穩穩站上第 ${currentStep} 階！請選擇第 ${currentStep + 1} 階。`);
+
+      if (currentStep === bridge.length) {
+        handleSinglePlayerCrossed();
+        return;
+      }
+
+      renderAll();
+    } else {
+      isAnimating = true;
+      if (lane === "top") colData.topBroken = true;
+      else colData.bottomBroken = true;
+
+      const fallenPlayer = currentPlayer;
+      eliminated.push(fallenPlayer);
+      setBanner(`💥 <strong>${formatPlayerId(fallenPlayer)} 號</strong> 踩破第 ${targetStep} 階普通玻璃墜落淘汰！`);
+      renderAll({ step: targetStep, lane: lane, player: fallenPlayer });
+
+      setTimeout(() => {
+        isAnimating = false;
+        if (currentPlayer >= totalPlayers) {
+          renderAll();
+          if (survivors.length > 0) {
+            endGame(true, `比賽結束！所有參賽者皆已完成挑戰，共有 ${survivors.length} 名生還者成功抵達終點！`);
+          } else {
+            endGame(false, "闖關失敗！所有參賽者皆已墜落淘汰，無人成功抵達右側終點。");
+          }
+          return;
+        }
+
+        currentPlayer++;
+        currentStep = 0;
+        currentLane = null;
+        renderAll();
+        setBanner(`🚩 <strong>${formatPlayerId(currentPlayer)} 號</strong> 站上左側起點，請親自選擇第 1 階的玻璃出發！`);
+      }, 650);
+    }
+  }
+
+  function handleSinglePlayerCrossed() {
+    isAnimating = true;
+    const crossedPlayer = currentPlayer;
+    survivors.push(crossedPlayer);
+    setBanner(`🎉 <strong>${formatPlayerId(crossedPlayer)} 號</strong> 成功跨越終點安全平台！`);
+    renderAll();
+
+    setTimeout(() => {
+      isAnimating = false;
+      if (currentPlayer >= totalPlayers) {
+        currentStep = bridge.length + 1;
+        currentLane = null;
+        renderAll();
+        endGame(true, `全員挑戰結束！共有 ${survivors.length} 名參賽者成功從起點跨越玻璃橋抵達終點！`);
+      } else {
+        currentPlayer++;
+        currentStep = 0;
+        currentLane = null;
+        renderAll();
+        setBanner(`🚩 <strong>${formatPlayerId(currentPlayer)} 號</strong> 站上左側起點，請親自從第 1 階開始挑戰！`);
+      }
+    }, 550);
+  }
+
+  function renderQueue() {
+    const qContainer = document.getElementById("queueDots");
+    qContainer.innerHTML = "";
+    for (let p = 1; p <= totalPlayers; p++) {
+      const badge = document.createElement("span");
+      badge.className = "queue-badge";
+      badge.textContent = formatPlayerId(p);
+
+      if (eliminated.includes(p)) badge.classList.add("eliminated");
+      else if (survivors.includes(p)) badge.classList.add("survived");
+      else if (p === currentPlayer && !isGameOver) badge.classList.add("current");
+
+      qContainer.appendChild(badge);
+    }
+  }
+
+  function updateHUD() {
+    const mins = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+    const secs = String(timeLeft % 60).padStart(2, "0");
+    const timerEl = document.getElementById("timerDisplay");
+    timerEl.textContent = `${mins}:${secs}`;
+    if (timeLeft <= 15 && !isGameOver) timerEl.classList.add("urgent");
+    else timerEl.classList.remove("urgent");
+
+    document.getElementById("playerDisplay").textContent = isGameOver
+      ? (survivors.length > 0 ? "挑戰結束" : "全數淘汰")
+      : `${formatPlayerId(currentPlayer)} 號`;
+
+    if (currentStep === 0 && !isGameOver) {
+      document.getElementById("progressDisplay").textContent = `起點 (0 / ${bridge.length})`;
+    } else {
+      const shownStep = Math.min(currentStep, bridge.length);
+      document.getElementById("progressDisplay").textContent = `第 ${shownStep} / ${bridge.length} 階`;
+    }
+
+    const remainingSteps = Math.max(0, bridge.length - currentStep);
+    const prob = Math.pow(0.5, remainingSteps) * 100;
+    document.getElementById("probDisplay").textContent = prob >= 1
+      ? `${prob.toFixed(1)}%`
+      : `${prob.toFixed(4)}%`;
+
+    document.getElementById("survivorDisplay").textContent = `${survivors.length} / ${totalPlayers} 人`;
+  }
+
+  function setBanner(html) {
+    document.getElementById("statusBanner").innerHTML = html;
+  }
+
+  function endGame(isWin, message) {
+    isGameOver = true;
+    clearInterval(timerInterval);
+
+    const titleEl = document.getElementById("modalTitle");
+    titleEl.textContent = isWin ? "🏆 關卡結算完成" : "💀 闖關失敗";
+    titleEl.className = "modal-title " + (isWin ? "win" : "lose");
+
+    document.getElementById("modalDesc").textContent = message;
+    document.getElementById("statSurvivors").textContent = `${survivors.length} 人`;
+    document.getElementById("statEliminated").textContent = `${eliminated.length} 人`;
+
+    const mins = String(Math.floor(Math.max(0, timeLeft) / 60)).padStart(2, "0");
+    const secs = String(Math.max(0, timeLeft) % 60).padStart(2, "0");
+    document.getElementById("statTimeLeft").textContent = `${mins}:${secs}`;
+    document.getElementById("statPrize").textContent = `₩ ${eliminated.length} 億`;
+
+    const actionsEl = document.getElementById("modalActions");
+    actionsEl.innerHTML = "";
+
+    if (isWin) {
+      // 過關成功：提供「再玩一次」、「挑戰下一關」（若有）與「回主畫面」
+      const replayBtn = document.createElement("button");
+      replayBtn.className = "btn btn-restart";
+      replayBtn.textContent = "再玩一次";
+      replayBtn.onclick = () => {
+        closeModal();
+        initLevel(currentLevelIdx, selectedTotalPlayers);
+      };
+      actionsEl.appendChild(replayBtn);
+
+      if (currentLevelIdx < LEVELS.length - 1) {
+        const nextBtn = document.createElement("button");
+        nextBtn.className = "btn btn-primary";
+        nextBtn.textContent = "挑戰下一關 ➔";
+        nextBtn.onclick = () => nextLevel();
+        actionsEl.appendChild(nextBtn);
+      }
+
+      const homeBtn = document.createElement("button");
+      homeBtn.className = "btn btn-secondary-modal";
+      homeBtn.textContent = "回主畫面";
+      homeBtn.onclick = () => returnToMainMenu();
+      actionsEl.appendChild(homeBtn);
+    } else {
+      // 闖關失敗：固定顯示「再玩一次」與「回主畫面」兩個選項
+      const replayBtn = document.createElement("button");
+      replayBtn.className = "btn btn-primary";
+      replayBtn.textContent = "再玩一次";
+      replayBtn.onclick = () => {
+        closeModal();
+        initLevel(currentLevelIdx, selectedTotalPlayers);
+      };
+      actionsEl.appendChild(replayBtn);
+
+      const homeBtn = document.createElement("button");
+      homeBtn.className = "btn btn-secondary-modal";
+      homeBtn.textContent = "回主畫面";
+      homeBtn.onclick = () => returnToMainMenu();
+      actionsEl.appendChild(homeBtn);
+    }
+
+    document.getElementById("resultModal").classList.add("show");
+  }
+
+  function closeModal() {
+    document.getElementById("resultModal").classList.remove("show");
+  }
+
+  function nextLevel() {
+    if (currentLevelIdx < LEVELS.length - 1) {
+      initLevel(currentLevelIdx + 1, selectedTotalPlayers);
+    }
+  }
+
+  // 鍵盤操作支援
+  document.addEventListener("keydown", (e) => {
+    if (isGameOver || isAnimating) return;
+    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+      e.preventDefault();
+      handleStepChoice("top");
+    } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+      e.preventDefault();
+      handleStepChoice("bottom");
+    }
+  });
+
+  // 啟動時顯示主畫面
+  initMainMenu();
+</script>
+</body>
+</html>
